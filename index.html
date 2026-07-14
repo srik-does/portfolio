@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Portfolio — Panda Riso Night</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap');
+  :root{
+    /* NIGHT variant: riso printed on black paper — dark indigo stock, cream type,
+       the fluorescent inks read as glows. Cards stay cream posters (--ink text).
+       --blue = ink on cream (cards); --pop = the same blue, brightened so the
+       riso offset still registers on the dark video background. */
+    --ink:#22245C; --accent:#FF3B2F; --blue:#1D3FBF; --pop:#4D6BFF; --cream:#FFFDF6; --paper:#161730; --lite:#F2EEE2;
+    --display:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+    --body:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+    --mono:'JetBrains Mono','Cascadia Code',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  /* no scroll-snap: the page moves only when the user scrolls */
+  html{scroll-behavior:auto; scrollbar-width:none; -ms-overflow-style:none}
+  html::-webkit-scrollbar{width:0;height:0;display:none}
+  body{
+    font-family:var(--body); color:var(--lite); background:var(--paper);
+    overflow-x:hidden;
+  }
+  #gl{position:fixed; inset:0; z-index:2; pointer-events:none}
+
+  #grain{position:fixed; inset:0; z-index:6; pointer-events:none; opacity:.07; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+  /* progress bar: riso ink spectrum revealed as you scroll (fixed 100vw
+     gradient, so colors emerge instead of stretching) */
+  #progress{position:fixed;top:0;left:0;height:3px;width:0%;z-index:30;
+    background:linear-gradient(90deg,#FF48B0,#FF6C2F,#FFE800,#00A95C,#5EC8E5);
+    background-size:100vw 100%}
+
+  header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+    padding:20px 30px;z-index:20;pointer-events:none}
+  /* brand lockup: headline face, name in the CTA gradient, red slashes */
+  header .brand{font-family:'Anton',var(--display);font-weight:400;font-size:20px;
+    letter-spacing:.05em;text-transform:uppercase;color:var(--lite)}
+  header .brand span{background:linear-gradient(100deg,#FF48B0,#FF6C2F);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  header .brand em{color:var(--accent);font-style:normal;margin:0 4px}
+
+
+  .sec{position:relative}
+  .pin{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}
+  /* shader-gradient background — one slow flowing noise gradient per section,
+     colors crossfaded on the same schedule as the body bg mix.
+     z-index:0 keeps it under section content, the grain overlay sits on top. */
+  #bg{position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%}
+  .wrap{width:min(1200px,92vw);margin:0 auto;position:relative;z-index:3}
+
+  [data-r]{opacity:0;transform:translateY(46px);will-change:transform,opacity}
+
+  .eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;opacity:.6;margin-bottom:18px}
+  .eyebrow b{color:var(--accent)}
+  /* headline face: heavy condensed grotesk, all caps — big cinematic blocks */
+  h1{font-family:'Anton',var(--display);font-weight:400;text-transform:uppercase;
+    font-size:clamp(40px,7.4vw,104px);line-height:.98;letter-spacing:.015em}
+  h1 .accent{color:var(--accent);text-shadow:.05em .05em 0 var(--pop)}
+  h2{font-family:'Anton',var(--display);font-weight:400;text-transform:uppercase;
+    font-size:clamp(26px,4vw,54px);line-height:1.04;letter-spacing:.02em}
+  .sub{font-size:clamp(15px,1.6vw,19px);opacity:.9;line-height:1.6;max-width:520px;margin-top:22px;
+    text-shadow:0 1px 14px rgba(10,10,26,.5)}
+
+  .scrollhint{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);font-family:var(--mono);
+    font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;opacity:.5}
+
+  .chips{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
+  .chip{padding:10px 18px;border-radius:99px;border:1.5px solid rgba(242,238,226,.4);font-size:13px;font-weight:700;background:rgba(242,238,226,.06)}
+
+  .proj{display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:center;width:100%}
+  .proj.flip .card{order:-1}
+  /* riso poster card: hard offset "second ink layer" shadow, thick rule, paper white */
+  .card{background:var(--cream);color:var(--ink);border-radius:12px;padding:22px;border:2.5px solid var(--ink);
+    box-shadow:7px 7px 0 #FF665E,14px 14px 0 var(--pop);transition:transform .25s ease,box-shadow .25s ease}
+  .card:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 #FF665E,18px 18px 0 var(--pop)}
+  .card .thumb{height:min(260px,26vh);border-radius:6px;margin-bottom:18px;overflow:hidden;
+    border:1.5px solid var(--ink);background:#101010}
+  .thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+  .status{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    padding:4px 10px;border-radius:3px;background:rgba(255,59,47,.06);border:1.5px solid var(--accent);
+    color:#D92B20;margin-bottom:10px}
+  .hl{list-style:none;margin-top:12px;font-size:13.5px;line-height:1.6;opacity:.88}
+  .hl li{padding-left:16px;position:relative;margin-top:6px}
+  .hl li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:2px;background:var(--accent)}
+  .card h3{font-family:var(--display);font-weight:700;font-size:20px;margin-bottom:6px}
+  .card .hook{font-size:14.5px;opacity:.85;line-height:1.5}
+  .pills{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+  .pills span{font-family:var(--mono);font-size:10px;font-weight:500;padding:5px 12px;border-radius:99px;background:rgba(29,63,191,.06);border:1.5px solid var(--blue);color:var(--blue)}
+  .meta{display:flex;justify-content:space-between;margin-top:16px;font-family:var(--mono);font-size:11px;font-weight:700}
+  .meta a{color:#D92B20;text-decoration:none;pointer-events:auto}
+  .num{font-family:'Anton',var(--display);font-weight:400;font-size:clamp(60px,8vw,120px);line-height:1;
+    color:transparent;-webkit-text-stroke:2px rgba(242,238,226,.45);opacity:1}
+
+  .skillgrid{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px;max-width:640px}
+  .skillgrid .chip{background:rgba(255,253,246,.07)}
+  /* toolbox chips rotate through the riso ink set — brightened for dark paper */
+  .skillgrid .chip:nth-child(5n+1){border-color:#4FA8E8;color:#4FA8E8}
+  .skillgrid .chip:nth-child(5n+2){border-color:#35C88A;color:#35C88A}
+  .skillgrid .chip:nth-child(5n+3){border-color:#FF6EC0;color:#FF6EC0}
+  .skillgrid .chip:nth-child(5n+4){border-color:#FF8A55;color:#FF8A55}
+  .skillgrid .chip:nth-child(5n){border-color:#A98FE0;color:#A98FE0}
+
+  .finale-wrap{text-align:center;margin:0 auto;padding-bottom:34vh}
+  .cta{display:inline-block;margin-top:38px;padding:26px 72px;border-radius:99px;background:linear-gradient(100deg,#FF48B0,#FF6C2F);color:var(--cream);
+    font-family:var(--display);font-weight:700;font-size:22px;text-decoration:none;pointer-events:auto;
+    border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--pop),10px 10px 0 rgba(255,72,176,.85);
+    transition:transform .25s ease, box-shadow .25s ease}
+  .cta:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--pop),13px 13px 0 rgba(255,72,176,.85)}
+  .socials{margin-top:22px;display:flex;gap:18px;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700}
+  .socials a{color:var(--lite);opacity:.7;text-decoration:none;pointer-events:auto}
+  .socials a:hover{opacity:1;color:var(--accent)}
+
+  /* riso print-job overlay — a contact ticket feeds out of the "printer" slot,
+     then gets its content stamped on one ink pass at a time (blue → pink →
+     yellow), each pass landing with slight misregistration, like a real riso */
+  #printWrap{position:fixed;inset:0;z-index:50;display:none;justify-content:center;
+    background:rgba(13,14,36,.55);backdrop-filter:blur(4px)}
+  #printWrap.on{display:flex}
+  #printCol{display:flex;flex-direction:column;align-items:center}
+  #printer{position:relative;margin-top:9vh;width:400px;max-width:92vw;height:36px;background:#0E0F24;
+    border:2px solid #000;border-radius:10px;z-index:2;display:flex;align-items:center;gap:10px;
+    padding:0 16px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--lite);
+    box-shadow:0 8px 28px rgba(0,0,0,.55)}
+  #printer i{width:8px;height:8px;border-radius:50%;background:#35C88A;animation:led 1s steps(1) infinite}
+  @keyframes led{50%{background:#FFE800}}
+  #ticketMask{overflow:hidden;width:340px;max-width:84vw;padding:0 18px 18px;margin-top:-2px}
+  #ticket{position:relative;overflow:hidden;background:var(--cream);color:var(--ink);
+    border:2px solid var(--ink);border-top:none;border-radius:0 0 12px 12px;padding:22px 22px 16px;
+    transform:translateY(-103%);animation:feed 2.4s steps(48,end) .35s forwards;
+    box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+  @keyframes feed{to{transform:translateY(0)}}
+  .pass{opacity:0}
+  .p1{animation:stampIn .3s ease-out 2.95s forwards}
+  .p2{animation:stampIn .3s ease-out 3.45s forwards}
+  .p3{animation:stampIn .3s ease-out 3.95s forwards}
+  @keyframes stampIn{from{opacity:0;transform:translate(4px,-3px)}60%{opacity:1;transform:translate(-1px,1px)}to{opacity:1;transform:translate(.4px,-.3px)}}
+  #ticket .tHead{font-family:var(--mono);font-weight:700;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--blue);display:flex;justify-content:space-between}
+  #ticket h3{font-family:var(--display);font-weight:700;font-size:22px;margin:10px 0 4px;color:var(--blue)}
+  #ticket .rule{border-top:2px dashed rgba(34,36,92,.35);margin:12px 0}
+  #ticket .row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;font-weight:700;margin-top:5px;color:#D6207A}
+  #ticket .row a{color:#D6207A;text-decoration:none;pointer-events:auto}
+  #ticket .row a:hover{text-decoration:underline}
+  #tMail{display:block;margin-top:14px;padding:11px 12px;border:2px solid #D6207A;border-radius:6px;color:#D6207A;
+    font-family:var(--mono);font-size:11px;font-weight:700;word-break:break-all;cursor:pointer;background:rgba(255,72,176,.06)}
+  #tMail:hover{background:rgba(255,72,176,.14)}
+  #tMail span{display:block;font-size:9px;letter-spacing:.18em;opacity:.7;margin-bottom:3px}
+  #tMail.copied{border-color:#00A95C;color:#0B7A44;background:rgba(0,169,92,.08)}
+  #ticket .bars{height:34px;margin-top:14px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 11px)}
+  #ticket .blob1,#ticket .blob2{position:absolute;border-radius:50%;background:rgba(255,232,0,.4);filter:blur(2px)}
+  #ticket .blob1{width:130px;height:130px;right:-34px;top:26px}
+  #ticket .blob2{width:100px;height:100px;left:-28px;bottom:12px}
+  #printClose{position:absolute;top:18px;right:22px;z-index:3;border:none;background:none;color:var(--lite);
+    font-size:26px;line-height:1;cursor:pointer;opacity:.6}
+  #printClose:hover{opacity:1}
+
+  .stamp{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    border:1.5px solid var(--accent);color:var(--accent);padding:5px 10px;border-radius:3px;
+    transform:rotate(-2deg);margin-bottom:16px}
+  .scrollhint::after{content:"↓";display:block;text-align:center;margin-top:6px;font-size:12px;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+  .thumb img{transition:transform .4s ease}
+  .card:hover .thumb img{transform:scale(1.05)}
+  @media (prefers-reduced-motion:reduce){.scrollhint::after{animation:none}}
+
+  @media (max-width:820px){
+    .proj{grid-template-columns:1fr}
+    .proj.flip .card{order:0}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="grain"></div>
+<canvas id="bg"></canvas>
+<canvas id="gl"></canvas>
+
+<header>
+  <div class="brand"><span>SRIKEERTHAN</span> <em>//</em> SHAPED IN CODE</div>
+</header>
+
+<!-- 0 · HERO -->
+<section class="sec" data-h="170" data-bg="#161730" data-name="Hero">
+  <div class="pin">
+  <div class="wrap">
+    <div style="max-width:58%">
+    <div class="eyebrow" data-r="0">PORTFOLIO <b>—</b> CREATIVE DEVELOPER</div>
+    <h1 data-r="1">Serious tools.<br><span class="accent" data-text="Unserious guide.">Unserious guide.</span></h1>
+    <p class="sub" data-r="2">Hi, I'm Srikeerthan. I build playful, precise things for the web — and this easygoing panda will walk you through them.</p>
+    </div>
+  </div>
+  <div class="scrollhint">Scroll — you're driving</div>
+  </div>
+</section>
+
+<!-- 1 · ABOUT -->
+<section class="sec" data-h="160" data-bg="#1C1D3C" data-name="About">
+  <div class="pin">
+  <div class="wrap" style="max-width:1200px">
+    <div style="max-width:560px">
+      <div class="eyebrow" data-r="0">01 <b>—</b> ABOUT</div>
+      <h2 data-r="1">Playful on the surface. Rigorous underneath.</h2>
+      <p class="sub" data-r="2">I care about both halves of the craft: systems that have to be correct, and details that make them feel alive. Everything below was built that way — expressive where it counts, disciplined everywhere else.</p>
+      <div class="chips" data-r="3">
+        <span class="chip">BITS Pilani</span>
+        <span class="chip">Builds with Claude Code</span>
+        <span class="chip">Design-minded dev</span>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 2 · PROJECT 01 — BILLOLOGY -->
+<section class="sec" data-h="175" data-bg="#161730" data-name="Billology">
+  <div class="pin">
+  <div class="wrap">
+    <div class="proj">
+      <div>
+        <div class="stamp" data-r="0">The work &middot; 01/04</div>
+        <div class="num" data-r="0">01</div>
+        <div class="eyebrow" data-r="1">N° 01 <b>·</b> TRUST, BUT VERIFY</div>
+        <h2 data-r="2">Billology</h2>
+        <p class="sub" data-r="3">Four real builds, starting here. Bills lie sometimes — Billology reads them, checks the math deterministically, and shows its work.</p>
+      </div>
+      <div class="card" data-r="4">
+        <div class="thumb"><img src="assets/billology.png" alt="Billology dashboard — spending breakdown and Ask"/></div>
+        <span class="status">Working demo</span>
+        <h3>Billology — bills, decoded</h3>
+        <p class="hook">Snap a bill → it's read, checked for errors, and explained. The AI never invents a number.</p>
+        <ul class="hl">
+          <li>All math is deterministic Python — the LLM only explains</li>
+          <li>Vision extraction with a local OCR fallback</li>
+          <li>Ask in plain language; answers come from the database</li>
+        </ul>
+        <div class="pills"><span>FastAPI</span><span>React Native</span><span>Groq</span><span>Supabase</span></div>
+        <div class="meta"><span>Role — Solo build</span><a href="https://code.swecha.org/srikeerthan_reddy/billology">Repo ↗</a></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 3 · PROJECT 02 — REPO-SCOUT -->
+<section class="sec" data-h="175" data-bg="#1C1D3C" data-name="repo-scout">
+  <div class="pin">
+  <div class="wrap">
+    <div class="proj flip">
+      <div class="card" data-r="4">
+        <div class="thumb"><img src="assets/reposcout.png" alt="repo-scout exploring a codebase from the terminal"/></div>
+        <span class="status">v1</span>
+        <h3>repo-scout — explores, never leaks</h3>
+        <p class="hook">An agent that explores your codebase like a careful new hire — and never opens the secrets drawer.</p>
+        <ul class="hl">
+          <li>Server-side guards block secrets (.env, keys, .git) before disk contact</li>
+          <li>Explores like a human: hypothesis → search → read → re-plan</li>
+          <li>A 15-call budget forces honest partial answers over bluffs</li>
+        </ul>
+        <div class="pills"><span>Python</span><span>MCP</span><span>FastMCP</span><span>Gemini</span></div>
+        <div class="meta"><span>Role — Solo build</span><a href="https://github.com/srik-does/repo-scout">Repo ↗</a></div>
+      </div>
+      <div>
+        <div class="stamp" data-r="0">The work &middot; 02/04</div>
+        <div class="num" data-r="0">02</div>
+        <div class="eyebrow" data-r="1">N° 02 <b>·</b> LOOK, DON'T TOUCH</div>
+        <h2 data-r="2">repo-scout</h2>
+        <p class="sub" data-r="3">AI agents want to read everything. This one is built to know what it must not.</p>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 4 · PROJECT 03 — HYDROLINK -->
+<section class="sec" data-h="175" data-bg="#161730" data-name="HydroLink">
+  <div class="pin">
+  <div class="wrap">
+    <div class="proj">
+      <div>
+        <div class="stamp" data-r="0">The work &middot; 03/04</div>
+        <div class="num" data-r="0">03</div>
+        <div class="eyebrow" data-r="1">N° 03 <b>·</b> WATER, ROUTED</div>
+        <h2 data-r="2">HydroLink</h2>
+        <p class="sub" data-r="3">Uber for private water tankers in Hyderabad — request with a pin, watch it arrive.</p>
+      </div>
+      <div class="card" data-r="4">
+        <div class="thumb"><img src="assets/hydrolink.png" alt="HydroLink — citizen and driver entry"/></div>
+        <span class="status">Live</span>
+        <h3>HydroLink — water, on demand</h3>
+        <p class="hook">Book a water tanker with a map pin, then watch it arrive — like ride-hailing, for water.</p>
+        <ul class="hl">
+          <li>Full delivery lifecycle with live tracking</li>
+          <li>Surge-aware price quotes before you confirm</li>
+          <li>One Expo codebase → native app + web app</li>
+        </ul>
+        <div class="pills"><span>Expo / RN</span><span>Supabase</span><span>PostGIS</span><span>Realtime</span></div>
+        <div class="meta"><span>Role — Design + Build</span><a href="https://hydrolink-iota.vercel.app/">Live ↗</a></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 5 · PROJECT 04 — LEDGERLENS -->
+<section class="sec" data-h="175" data-bg="#1C1D3C" data-name="LedgerLens">
+  <div class="pin">
+  <div class="wrap">
+    <div class="proj flip">
+      <div class="card" data-r="4">
+        <div class="thumb"><img src="assets/ledgerlens.png" alt="LedgerLens — receipt to structured ledger data"/></div>
+        <span class="status">Live demo</span>
+        <h3>LedgerLens — works unplugged</h3>
+        <p class="hook">Drop in a receipt, get structured ledger data back — entirely on a local CPU, no internet.</p>
+        <ul class="hl">
+          <li>Offline by design: Tesseract OCR + a local LLM via llama.cpp</li>
+          <li>A heuristic fallback still works when the LLM can't</li>
+          <li>Installable PWA — the shell loads with wifi off</li>
+        </ul>
+        <div class="pills"><span>FastAPI</span><span>Tesseract</span><span>llama.cpp</span><span>PWA</span></div>
+        <div class="meta"><span>Role — Hackathon build</span><a href="https://whwhite-0-ledgerlens.hf.space">Live ↗</a></div>
+      </div>
+      <div>
+        <div class="stamp" data-r="0">The work &middot; 04/04</div>
+        <div class="num" data-r="0">04</div>
+        <div class="eyebrow" data-r="1">N° 04 <b>·</b> WORKS UNPLUGGED</div>
+        <h2 data-r="2">LedgerLens</h2>
+        <p class="sub" data-r="3">Most "AI apps" die without wifi. This one doesn't even notice.</p>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 4 · CLOSE-UP -->
+<section class="sec" data-h="160" data-bg="#161730" data-name="Craft">
+  <div class="pin">
+  <div class="wrap">
+    <div style="max-width:480px">
+      <div class="eyebrow" data-r="0">03 <b>—</b> MEET THE GUIDE</div>
+      <h2 data-r="1">One easygoing panda.</h2>
+      <p class="sub" data-r="2">Your tour guide has moods of its own — it stretches, snacks on bamboo, reads the paper, dozes off if you wander away, and occasionally schemes. Hand-rigged from squashed spheres, no motion library, all personality. Stick around; it'll wink at you.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- 5 · SKILLS -->
+<section class="sec" data-h="160" data-bg="#1C1D3C" data-name="Toolbox">
+  <div class="pin">
+  <div class="wrap">
+    <div class="eyebrow" data-r="0">04 <b>—</b> TOOLBOX</div>
+    <h2 data-r="1">Kit.</h2>
+    <div class="skillgrid">
+      <span class="chip" data-r="2">Python</span><span class="chip" data-r="2">FastAPI</span><span class="chip" data-r="2">TypeScript</span><span class="chip" data-r="2">React &amp; React Native</span>
+      <span class="chip" data-r="3">Expo</span><span class="chip" data-r="3">Supabase</span><span class="chip" data-r="3">PostgreSQL &middot; PostGIS</span><span class="chip" data-r="3">Docker</span>
+      <span class="chip" data-r="4">Three.js</span><span class="chip" data-r="4">MCP</span><span class="chip" data-r="4">GitLab CI</span><span class="chip" data-r="4">Claude Code</span>
+    </div>
+  </div></div>
+</section>
+
+<!-- 6 · FINALE -->
+<section class="sec" data-h="190" data-bg="#161730" data-name="Hello">
+  <div class="pin">
+  <div class="wrap finale-wrap">
+    <div class="eyebrow" data-r="0">05 <b>—</b> YOUR MOVE</div>
+    <h1 data-r="1" style="font-size:clamp(34px,5.5vw,72px)">Let's build<br>the <span class="accent" data-text="next one.">next one.</span></h1>
+    <a class="cta" data-r="2" href="mailto:f20240548@pilani.bits-pilani.ac.in">Say hello ↗</a>
+  </div></div>
+</section>
+
+<div id="printWrap">
+  <button id="printClose" aria-label="Close">×</button>
+  <div id="printCol">
+    <div id="printer"><i></i>RISO&nbsp;·&nbsp;3-PASS&nbsp;·&nbsp;JOB&nbsp;<span id="jobNo">0000</span></div>
+    <div id="ticketMask">
+      <div id="ticket">
+        <div class="blob1 pass p3"></div><div class="blob2 pass p3"></div>
+        <div class="tHead pass p1"><span>Print job — receipt</span><span>3 passes</span></div>
+        <h3 class="pass p1">SAY HELLO</h3>
+        <div class="rule pass p1"></div>
+        <div class="row pass p2"><span>OPERATOR</span><span>ONE EASYGOING PANDA</span></div>
+        <div class="row pass p2"><span>INKS</span><span>BLUE / PINK / YELLOW</span></div>
+        <div class="row pass p2"><span>TURNAROUND</span><span>REPLIES FAST</span></div>
+        <a id="tMail" class="pass p2"><span>CLICK TO COPY</span>f20240548@pilani.bits-pilani.ac.in</a>
+        <div class="bars pass p1"></div>
+        <div class="row pass p2" style="margin-top:10px">
+          <a href="#">GITHUB</a>
+          <a href="https://www.linkedin.com/in/srikeerthan-reddy-r-490971316" target="_blank" rel="noopener">LINKEDIN</a>
+          <a href="https://www.instagram.com/skeerthanred.dy" target="_blank" rel="noopener">INSTAGRAM</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+(() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  const bez=(a,m,b,t)=>{const i=1-t;return i*i*a+2*i*t*m+t*t*b;};  // quad bezier
+  const phase=(p,a,b)=>smooth(clamp((p-a)/(b-a),0,1));
+  const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const mixc=(h1,h2,t)=>{const a=hx(h1),b=hx(h2);return `rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')})`;};
+
+  /* ---------- sections ---------- */
+  const secs=[...document.querySelectorAll('.sec')];
+  secs.forEach(s=>s.style.height=s.dataset.h+'vh');
+  const BGs=secs.map(s=>s.dataset.bg);
+
+  /* per-section ink pairs for the shader-gradient background, crossfaded
+     on the body-bg schedule in the render loop */
+  const PAL={
+    "Hero":      ['#FF48B0','#FFE800'],
+    "About":     ['#5EC8E5','#00A95C'],
+    "Billology": ['#00A95C','#FFE800'],
+    "repo-scout":['#765BA7','#FF48B0'],
+    "HydroLink": ['#0078BF','#5EC8E5'],
+    "LedgerLens":['#FF6C2F','#FFE800'],
+    "Craft":     ['#FF48B0','#0078BF'],
+    "Toolbox":   ['#FFE800','#00A95C'],
+    "Hello":     ['#FF48B0','#FF6C2F']
+  };
+  const pals=secs.map(s=>(PAL[s.dataset.name]||['#FF48B0','#FFE800']).map(c=>new THREE.Color(c)));
+  const bgCols=secs.map(s=>new THREE.Color(s.dataset.bg));
+  let tops=[],docMax=1;
+  function measure(){
+    tops=secs.map(s=>s.offsetTop);
+    docMax=document.documentElement.scrollHeight-innerHeight;
+  }
+  measure(); addEventListener('resize',measure);
+
+  /* ---------- shader-gradient background ----------
+     fullscreen quad on its own canvas (z-index 0): domain-warped simplex noise
+     blends two riso inks over the paper color — a slow, living gradient with
+     fine 1px grain that drifts along with the flow. */
+  const bgRenderer=new THREE.WebGLRenderer({canvas:document.getElementById('bg'),antialias:false});
+  bgRenderer.setPixelRatio(1);   // full-res so the film grain stays 1px-fine
+  const bgScene=new THREE.Scene();
+  const bgCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  const bgUni={
+    uTime:{value:0},
+    uRes:{value:new THREE.Vector2(1,1)},
+    uInk1:{value:new THREE.Color('#FF48B0')},
+    uInk2:{value:new THREE.Color('#FFE800')},
+    uPaper:{value:new THREE.Color('#161730')}
+  };
+  bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
+    uniforms:bgUni,
+    depthTest:false,depthWrite:false,
+    vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`
+      precision highp float;
+      uniform float uTime; uniform vec2 uRes;
+      uniform vec3 uInk1,uInk2,uPaper;
+      vec3 permute(vec3 x){return mod(((x*34.0)+1.0)*x,289.0);}
+      float snoise(vec2 v){
+        const vec4 C=vec4(0.211324865405187,0.366025403784439,-0.577350269189626,0.024390243902439);
+        vec2 i=floor(v+dot(v,C.yy));
+        vec2 x0=v-i+dot(i,C.xx);
+        vec2 i1=(x0.x>x0.y)?vec2(1.0,0.0):vec2(0.0,1.0);
+        vec4 x12=x0.xyxy+C.xxzz; x12.xy-=i1;
+        i=mod(i,289.0);
+        vec3 p=permute(permute(i.y+vec3(0.0,i1.y,1.0))+i.x+vec3(0.0,i1.x,1.0));
+        vec3 m=max(0.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.0);
+        m=m*m; m=m*m;
+        vec3 x=2.0*fract(p*C.www)-1.0;
+        vec3 h=abs(x)-0.5;
+        vec3 ox=floor(x+0.5);
+        vec3 a0=x-ox;
+        m*=1.79284291400159-0.85373472095314*(a0*a0+h*h);
+        vec3 g;
+        g.x=a0.x*x0.x+h.x*x0.y;
+        g.yz=a0.yz*x12.xz+h.yz*x12.yw;
+        return 130.0*dot(m,g);
+      }
+      float fbm(vec2 p){
+        float f=0.0,a=0.55;
+        for(int i=0;i<3;i++){f+=a*snoise(p);p*=1.9;a*=0.45;}
+        return f;
+      }
+      float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      void main(){
+        vec2 uv=gl_FragCoord.xy/uRes;
+        vec2 p=vec2(uv.x*uRes.x/uRes.y,uv.y);
+        float t=uTime*0.05;
+        /* low-frequency domain warp — big soft billows, not marbling */
+        vec2 q=vec2(fbm(p*0.55+t),fbm(p*0.55-t*0.7+3.1));
+        vec2 pw1=p*0.45+q*0.85+vec2(t*0.6,-t*0.4);
+        vec2 pw2=p*0.55-q*0.7+vec2(-t*0.5,t*0.3)+7.7;
+        float n1=fbm(pw1);
+        float n2=fbm(pw2);
+        /* riso grain IN the gradient: the speckle field drifts with the flow
+           (uniform advection + a light pull from the warp) so it belongs to
+           the moving ink */
+        vec2 gp=p*900.0+vec2(t*140.0,-t*90.0)+q*100.0;
+        float g1=hash(floor(gp));
+        float g2=hash(floor(gp+vec2(7.3,3.1)));
+        /* wide smoothsteps = long gradual ramps between paper and ink */
+        float w1=smoothstep(-0.45,0.85,n1+(g1-0.5)*0.1)*0.55;
+        float w2=smoothstep(-0.4,0.9,n2+(g2-0.5)*0.1)*0.45;
+        vec3 col=mix(uPaper,uInk1,w1);
+        col=mix(col,uInk2,w2);
+        /* pull the mid-band back toward paper so type stays readable */
+        col=mix(col,uPaper,(1.0-smoothstep(0.1,0.55,abs(uv.y-0.5)))*0.35);
+        /* paper tooth rides the same drifting grain field */
+        col+=(g1-0.5)*0.028;
+        gl_FragColor=vec4(col,1.0);
+      }`
+  })));
+
+  /* ---------- scene ---------- */
+  const canvas=document.getElementById('gl');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,0.1,50);
+  camera.position.set(0,0,7);
+
+  /* punchy studio lighting for the charcoal stage — strong rims carve the silhouette */
+  scene.add(new THREE.HemisphereLight(0xffffff,0xcfc4ae,0.95));
+  const key=new THREE.DirectionalLight(0xfff8e8,1.0); key.position.set(3,5,4); scene.add(key);
+  /* cool moonlit rims (no ink-colored light) — they carve the black fur
+     out of the night background without tinting it unnatural colors */
+  const rim=new THREE.DirectionalLight(0xBFD4FF,0.7); rim.position.set(-4,2,-3); scene.add(rim);
+  const rim2=new THREE.DirectionalLight(0xDCE8FF,0.4); rim2.position.set(4,-1,-3); scene.add(rim2);
+  const fill=new THREE.DirectionalLight(0xFFFDF6,0.2); fill.position.set(-2,-3,2); scene.add(fill);
+
+  /* vinyl designer-toy material: smoother + glossier than the clay versions */
+  const VINYL=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.38,metalness:0,...o});
+  /* natural panda palette: warm white fur + soft neutral black; the moonlit
+     rims above keep the black parts readable against the night stock */
+  const FUR=0xFFF9F0, INKLIT=0x202226, INK=0x121419;
+
+  /* squircle-ify: re-map a sphere's L2 shell onto an L4 superellipsoid —
+     boxy-round designer-toy volumes instead of pure spheres */
+  function squircle(geo,n){
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      const r=Math.sqrt(x*x+y*y+z*z)||1;
+      const ux=x/r,uy=y/r,uz=z/r;
+      const w=Math.pow(Math.abs(ux)**n+Math.abs(uy)**n+Math.abs(uz)**n,1/n);
+      const s=r/w;
+      pos.setXYZ(i,ux*s,uy*s,uz*s);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* ---------- mascot: deadpan vinyl panda ---------- */
+  const mascot=new THREE.Group();
+  const squash=new THREE.Group();
+  const spinner=new THREE.Group();
+  mascot.add(squash); squash.add(spinner); scene.add(mascot);
+
+  const parts=[];
+  function part(obj,px,py,pz){
+    obj.position.set(px,py,pz);
+    spinner.add(obj);
+    parts.push({obj,home:new THREE.Vector3(px,py,pz),
+      fly:{p:new THREE.Vector3((Math.random()-0.5)*10,6+Math.random()*5,(Math.random()-0.5)*6),
+           r:new THREE.Euler(Math.random()*6,Math.random()*6,Math.random()*6)},
+      lag:Math.random()*0.3});
+    return obj;
+  }
+
+  // torso — white barrel, like the real animal (black lives on limbs + band)
+  const torso=part(new THREE.Mesh(squircle(new THREE.SphereGeometry(0.78,48,36),2.6),VINYL(FUR)),0,-0.52,0);
+  torso.scale.set(1.12,0.9,0.94);
+  // black shoulder band wrapping the chest — connects the arms across the back
+  const band=part(new THREE.Mesh(squircle(new THREE.SphereGeometry(0.68,40,30),2.6),VINYL(INKLIT)),0,-0.16,0);
+  band.scale.set(1.3,0.52,1.1);
+
+  // head — rounder now, sits low on the shoulders (no neck, all slouch)
+  const head=part(new THREE.Mesh(squircle(new THREE.SphereGeometry(0.78,52,40),2.3),VINYL(FUR)),0,0.42,0);
+  head.scale.set(1.04,0.94,0.98);
+  // ears — round black nubs parented to the head so they fly with it
+  const earsGrp=new THREE.Group(); earsGrp.position.set(0,0.55,-0.05); head.add(earsGrp);
+  const earG=squircle(new THREE.SphereGeometry(0.26,24,18),2);
+  const earL=new THREE.Mesh(earG,VINYL(INKLIT)); earL.position.set(-0.52,0.12,0); earL.scale.set(1,0.9,0.6); earsGrp.add(earL);
+  const earR=new THREE.Mesh(earG,VINYL(INKLIT)); earR.position.set(0.52,0.12,0); earR.scale.set(1,0.9,0.6); earsGrp.add(earR);
+
+  // stub tail — real pandas have a white one
+  const tuft=part(new THREE.Mesh(squircle(new THREE.SphereGeometry(0.17,16,12),2.6),VINYL(FUR)),0,-0.92,-0.66);
+  tuft.scale.set(1,0.9,0.7);
+
+  /* ---- vignette props: bamboo snack + newspaper (hidden until used) ---- */
+  const bamboo=new THREE.Group();
+  const stick=new THREE.Mesh(new THREE.CapsuleGeometry(0.05,0.55,6,10),VINYL(0x3E9B5F,{roughness:0.6}));
+  bamboo.add(stick);
+  const leafG=new THREE.SphereGeometry(0.09,10,8);
+  const lf1=new THREE.Mesh(leafG,VINYL(0x54B878,{roughness:0.6}));
+  lf1.position.set(0.1,0.3,0); lf1.scale.set(1.6,0.5,0.3); lf1.rotation.z=0.5; bamboo.add(lf1);
+  const lf2=new THREE.Mesh(leafG,VINYL(0x54B878,{roughness:0.6}));
+  lf2.position.set(-0.08,0.22,0); lf2.scale.set(1.4,0.45,0.3); lf2.rotation.z=-0.6; bamboo.add(lf2);
+  bamboo.position.set(0.34,0.16,0.82); bamboo.rotation.z=-0.65; bamboo.visible=false; spinner.add(bamboo);
+
+  const npTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=180;
+    const x=c.getContext('2d');
+    x.fillStyle='#FFFDF6';x.fillRect(0,0,256,180);
+    x.fillStyle='#22245C';
+    x.fillRect(14,12,150,20);                 // headline
+    x.fillRect(178,12,64,46);                 // photo box
+    for(let r=0;r<9;r++)x.fillRect(14,46+r*14,104+((r*37)%42),4);   // body copy
+    for(let r=0;r<7;r++)x.fillRect(178,70+r*14,44+((r*23)%20),4);   // side column
+    return new THREE.CanvasTexture(c);})();
+  const paper=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.67),
+    new THREE.MeshBasicMaterial({map:npTex,transparent:true,opacity:0}));
+  paper.position.set(0,0.02,0.95); paper.rotation.x=-0.22; paper.visible=false; spinner.add(paper);
+
+  // burly arms — long ink capsules from the shoulder line
+  function arm(side){
+    const g=new THREE.Group();
+    const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(0.2,0.5,6,16),VINYL(INKLIT));
+    mesh.position.y=-0.34; g.add(mesh);
+    const paw=new THREE.Mesh(squircle(new THREE.SphereGeometry(0.17,18,14),3),VINYL(INKLIT));
+    paw.position.y=-0.66; paw.scale.set(1.15,0.8,1.1); g.add(paw);
+    part(g,0.92*side,-0.14,0.04);
+    return g;
+  }
+  const armL=arm(-1), armR=arm(1);
+
+  // stumpy legs/feet — flattened ink squircles
+  const footG=squircle(new THREE.SphereGeometry(0.24,20,16),3);
+  const footL=part(new THREE.Mesh(footG,VINYL(INKLIT)),-0.42,-1.18,0.16);
+  footL.scale.set(1.1,0.55,1.25);
+  const footR=part(new THREE.Mesh(footG,VINYL(INKLIT)),0.42,-1.18,0.16);
+  footR.scale.set(1.1,0.55,1.25);
+
+  /* ---- face (unlit graphics; head is a part, face fades in after assembly) ---- */
+  /* faceRig pivots at the head center and mirrors head rotation each frame,
+     so the flat face graphics stay glued to the skull when the head moves */
+  const faceRig=new THREE.Group(); faceRig.position.set(0,0.42,0); spinner.add(faceRig);
+  const face=new THREE.Group(); face.position.set(0,-0.42,0); faceRig.add(face);
+  const BM=c=>new THREE.MeshBasicMaterial({color:c,transparent:true});
+
+  const EYE_Y=0.5, EYE_R=0.115;
+  const patches=[];
+  function eye(sign){
+    // patch group is separate from the eyeball group: blinks and the half-lid
+    // squash must never flatten the ink patch (lesson from the first panda)
+    const pg=new THREE.Group(); pg.position.set(0.36*sign,EYE_Y,0.72); face.add(pg);
+    const patch=new THREE.Mesh(new THREE.SphereGeometry(0.21,24,18),BM(INK));
+    patch.scale.set(1.02,1.45,0.32); patch.position.z=-0.02;
+    patch.rotation.z=-0.3*sign;           // teardrop slant, like the real markings
+    pg.add(patch); patches.push(patch);
+    const g=new THREE.Group(); g.position.set(0.36*sign,EYE_Y,0.78);
+    const white=new THREE.Mesh(new THREE.SphereGeometry(EYE_R,24,18),BM(0xffffff));
+    white.scale.z=0.5; g.add(white);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(0.052,16,12),BM(INK));
+    pupil.position.set(0,0,0.07); g.add(pupil);
+    const glint=new THREE.Mesh(new THREE.SphereGeometry(0.018,8,6),BM(0xffffff));
+    glint.position.set(0.025,0.02,0.11); g.add(glint);
+    face.add(g);
+    return {g,pg,pupil,white,glint};
+  }
+  const eL=eye(-1), eR=eye(1);
+  // closed-eye / joy arcs — white, they read against the ink patches
+  function arcEye(sign){
+    const m=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.026,8,20,Math.PI),BM(0xffffff));
+    m.position.set(0.36*sign,EYE_Y-0.02,0.82);
+    face.add(m); m.material.opacity=0;
+    return m;
+  }
+  const closedL=arcEye(-1), closedR=arcEye(1);
+
+  // heavy flat brows — the deadpan anchor; they sit level and low by default
+  const browG=new THREE.BoxGeometry(0.2,0.045,0.03);
+  const browL=new THREE.Mesh(browG,BM(INK)); browL.position.set(-0.34,0.8,0.72); face.add(browL);
+  const browR=new THREE.Mesh(browG,BM(INK)); browR.position.set(0.34,0.8,0.72); face.add(browR);
+
+  // nose — wide ink wedge low on the muzzle
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.06,14,10),BM(INK));
+  nose.position.set(0,0.3,0.86); nose.scale.set(1.5,0.8,0.4); face.add(nose);
+
+  // mouths: default is a small upturned smile, plus O / grin variants
+  // mouth graphics sit well proud of the head (z 0.88) — the cursor-follow head
+  // tilt swings the chin forward, and anything closer gets clipped mid-arc
+  const flat=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.026,8,24,Math.PI),BM(INK));
+  flat.position.set(0,0.2,0.88); flat.rotation.z=Math.PI; face.add(flat);
+  const mouthO=new THREE.Mesh(new THREE.SphereGeometry(0.075,12,10),BM(INK));
+  mouthO.position.set(0,0.12,0.87); mouthO.scale.set(1,1.25,0.4); mouthO.material.opacity=0; face.add(mouthO);
+  const grin=new THREE.Group(); grin.position.set(0,0.12,0.86);
+  const gDark=new THREE.Mesh(new THREE.SphereGeometry(0.1,14,10),BM(INK));
+  gDark.scale.set(1.6,0.85,0.4); grin.add(gDark);
+  const tongue=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),BM(0xFF6B5E));
+  tongue.position.set(0,-0.035,0.05); tongue.scale.set(1.2,0.7,0.6); grin.add(tongue);
+  face.add(grin); gDark.material.opacity=0; tongue.material.opacity=0;
+
+  // soft ground shadow (darker pool — the stage is already dark)
+  const shCanvas=document.createElement('canvas'); shCanvas.width=shCanvas.height=128;
+  const sctx=shCanvas.getContext('2d');
+  const grd=sctx.createRadialGradient(64,64,4,64,64,62);
+  grd.addColorStop(0,'rgba(40,34,20,0.4)'); grd.addColorStop(1,'rgba(0,0,0,0)');
+  sctx.fillStyle=grd; sctx.fillRect(0,0,128,128);
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shCanvas),transparent:true,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2; scene.add(shadow);
+
+  /* ---------- confetti ---------- */
+  const confetti=[];
+  const confG=new THREE.Group(); scene.add(confG);
+  const CCOL=[0xFF48B0,0x0078BF,0xFFE800,0x00A95C,0xFF6C2F];
+  for(let i=0;i<46;i++){
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6),
+      new THREE.MeshStandardMaterial({color:CCOL[i%5],roughness:0.5,transparent:true,opacity:0}));
+    m.scale.set(1,0.8,1);
+    confG.add(m);
+    confetti.push({m,x:(Math.random()-0.5)*7,z:(Math.random()-0.5)*2.5,
+      speed:0.55+Math.random()*0.8,spin:(Math.random()-0.5)*14,sway:0.4+Math.random()*0.7,ph:Math.random()*6.28});
+  }
+
+  /* ---------- sleep Zzz sprites ---------- */
+  const zTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;
+    const x=c.getContext('2d');x.font='700 46px monospace';x.fillStyle='#FFFDF6';
+    x.textAlign='center';x.textBaseline='middle';x.fillText('z',32,34);
+    return new THREE.CanvasTexture(c);})();
+  const zzz=[0,1,2].map(k=>{
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:zTex,transparent:true,opacity:0,depthWrite:false}));
+    s.scale.setScalar(0.2+k*0.08); scene.add(s); return s;
+  });
+
+  /* ---------- choreography ---------- */
+  const WP=[
+    {x:2.1, y:-0.5, z:0,   ry:-0.22,s:1.12},           // hero
+    {x:2.0, y:-0.7, z:0,   ry:-0.35,s:0.85},           // about
+    {x:-1.0,y:-1.45,z:0.4, ry:0.6,  s:0.62},           // billology (card right)
+    {x:1.5, y:-1.7, z:0.4, ry:-0.6, s:0.55},           // repo-scout (card left, clear of text)
+    {x:-1.0,y:-1.45,z:0.4, ry:0.6,  s:0.62},           // hydrolink (card right)
+    {x:1.5, y:-1.7, z:0.4, ry:-0.6, s:0.55},           // ledgerlens (card left, clear of text)
+    {x:0.9, y:-0.3, z:3.6, ry:-0.15,s:1.0},            // close-up
+    {x:2.4, y:-1.1, z:0,   ry:-0.3, s:0.6},            // skills
+    {x:0.0, y:-2.05,z:0.6, ry:0,    s:0.9}             // finale — low enough to clear CTA + socials
+  ];
+  const EXPR=[
+    [1,0,0,0,0, 0],
+    [1,0,0,0,0, 0],
+    [1,0,0,0,0, 0.5],
+    [1,0,0,0,0,-0.5],
+    [1,0,0,0,0, 0.5],
+    [1,0,0,0,0,-0.5],
+    [0,0,1,1,0, 0],
+    [1,0,0,0,0, 0],
+    [0,0,1,0,1, 0],
+  ];
+  const mixN=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
+
+  /* ---------- state ---------- */
+  const forcedP=new URLSearchParams(location.search).get('p');
+  const forcedVig=new URLSearchParams(location.search).get('vig');  // debug: pin one vignette
+  let scrollS=0;
+  let mouseX=0.5,mouseY=0.5;
+  let blink=1,nextBlink=performance.now()+2400,blinkT=0;
+  let dispRy=0;
+  let flickT=-1e9,nextFlick=performance.now()+3000,flickSide=1;  // idle ear twitches
+  /* idle-energy state: the longer the user is away, the lower the panda's
+     energy — play vignettes → bored slump → asleep. Any input wakes it. */
+  let lastAct=performance.now(),wakeT=-1e9,sleepW=0,boredW=0;
+  let vig='',lastVig='',vigStart=0,nextVig=performance.now()+3000;
+  const VIGS=['stretch','look','hop','wave','twirl','evil','eat','read','dance'];
+  const VDUR={stretch:2600,look:3200,hop:1900,wave:2300,twirl:2200,evil:3000,eat:3800,read:4400,dance:3200};
+  const act=()=>{const n=performance.now();if(sleepW>0.4)wakeT=n;lastAct=n;};
+
+  addEventListener('mousemove',e=>{mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight;
+    if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)act();},{passive:true});
+  addEventListener('scroll',act,{passive:true});
+  addEventListener('pointerdown',act);
+  addEventListener('keydown',act);
+
+  function resize(){
+    renderer.setSize(innerWidth,innerHeight);
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    bgRenderer.setSize(innerWidth,innerHeight);
+    bgRenderer.getDrawingBufferSize(bgUni.uRes.value);
+    measure();
+  }
+  addEventListener('resize',resize); resize();
+  function forceScroll(){ measure(); scrollTo(0,+forcedP*docMax); }
+
+  const revealsBySec=secs.map(s=>{
+    const els=[...s.querySelectorAll('[data-r]')];
+    return els.map(el=>({el,i:+el.dataset.r}));
+  });
+
+  /* per-section enter vectors — each section arrives its own way instead of
+     the uniform vertical rise (x/y px, rotation deg, start scale). Content
+     retreats along the same vector on exit, so scrubbing stays reversible. */
+  const MOVES=[
+    {x:0,  y:52, r:0,   s:0.97},  // hero — rise
+    {x:-84,y:0,  r:-2.5,s:1},     // about — shove in from the left
+    {x:0,  y:0,  r:0,   s:0.88},  // billology — zoom up from behind
+    {x:88, y:0,  r:2,   s:1},     // repo-scout — slide from the right, tilted
+    {x:0,  y:64, r:-2,  s:1},     // hydrolink — drop in with a tilt
+    {x:-70,y:44, r:0,   s:0.95},  // ledgerlens — diagonal push
+    {x:0,  y:0,  r:0,   s:0.84},  // craft — hard zoom
+    {x:72, y:-46,r:1.5, s:1},     // toolbox — swing down from top-right
+    {x:0,  y:58, r:0,   s:0.9}    // hello — rise + zoom
+  ];
+
+  let t0=performance.now();
+  function frame(now){
+    if(forcedP!==null) forceScroll();
+
+    /* sticky scroll proxy: heavier damping + tighter velocity clamp */
+    const err=scrollY-scrollS;
+    if(reduced||forcedP!==null) scrollS=scrollY;
+    else scrollS+=clamp(err*0.034,-30,30);   // heavier damping = stickier feel
+
+    const g=clamp(scrollS/docMax,0,1);
+    document.getElementById('progress').style.width=(g*100)+'%';
+
+    let i=0;
+    while(i<secs.length-1 && scrollS>=tops[i+1]) i++;
+    const segEnd = i<secs.length-1 ? tops[i+1] : docMax+innerHeight*0.0001;
+    const sp=clamp((scrollS-tops[i])/(segEnd-tops[i]),0,1);
+
+    document.body.style.background = i<secs.length-1
+      ? mixc(BGs[i],BGs[i+1],phase(sp,0.72,1)) : BGs[i];
+
+    /* crossfade the shader inks on a wide window for smoothness */
+    const wj=Math.min(i+1,secs.length-1);
+    const wt=i<secs.length-1?phase(sp,0.5,1):0;
+    bgUni.uInk1.value.copy(pals[i][0]).lerp(pals[wj][0],wt);
+    bgUni.uInk2.value.copy(pals[i][1]).lerp(pals[wj][1],wt);
+    bgUni.uPaper.value.copy(bgCols[i]).lerp(bgCols[wj],wt);
+    if(!reduced) bgUni.uTime.value=now/1000;
+
+
+    const intro=clamp((now-t0)/1100,0,1);
+    revealsBySec.forEach((els,k)=>{
+      const p = k===i ? sp : (k<i?1:0);
+      const mv=MOVES[k]||MOVES[0];
+      els.forEach(({el,i:ri})=>{
+        let t=phase(p,0.04+ri*0.05,0.26+ri*0.05);
+        if(k===0) t=Math.max(t, smooth(clamp((intro-ri*0.14)/0.6,0,1)));
+        if(k<secs.length-1) t*=(1-phase(p,0.86,1)*0.9);   // finale never fades out
+        const e=1-t;
+        el.style.opacity=t;
+        el.style.transform=reduced?'none':
+          `translate(${mv.x*e}px,${mv.y*e}px) rotate(${mv.r*e}deg) scale(${1+(mv.s-1)*e})`;
+      });
+    });
+
+    /* ---- travel: ONE big lazy backflip between sections, arms out ---- */
+    const a=WP[i], b=WP[Math.min(i+1,WP.length-1)];
+    const tRaw=phase(sp,0.62,1);
+    const e=tRaw;
+    const traveling=i<WP.length-1 && tRaw>0 && tRaw<1;
+    const moving=Math.sin(tRaw*Math.PI);
+    const dir=Math.sign(b.x-a.x)||1;
+    /* single tall jump arc (no mini-bounces — this panda commits once) */
+    const arc=traveling?Math.sin(tRaw*Math.PI)*0.6:0;
+    /* one full slow flip, lands upright */
+    const flipZ=traveling||tRaw>=1 ? dir*tRaw*Math.PI*2 : 0;
+    /* landing squash: heaviest right at touchdown */
+    const land=traveling?Math.max(0,1-Math.abs(tRaw-0.94)/0.06)*0.35:0;
+
+    /* hero assembly: parts fly together */
+    const asm = i===0 ? phase(sp,0.0,0.42) : 1;
+    for(const P of parts){
+      const t=smooth(clamp((asm-P.lag)/(1-P.lag),0,1));
+      P.obj.position.lerpVectors(P.fly.p,P.home,t);
+      if(t<1){
+        P.obj.rotation.x=P.fly.r.x*(1-t);
+        P.obj.rotation.y=P.fly.r.y*(1-t);
+      }
+    }
+    face.visible=asm>0.86;
+
+    const px=lerp(a.x,b.x,e), py=lerp(a.y,b.y,e)+arc, pz=lerp(a.z,b.z,e);
+    const scl=lerp(a.s,b.s,e);
+    let spin=0, joyHop=0;
+    if(i===8){ spin=phase(sp,0.15,0.55)*Math.PI*2; joyHop=Math.abs(Math.sin(sp*Math.PI*3))*0.18*phase(sp,0.1,0.3)*(1-phase(sp,0.8,1)); }
+
+    const idle=(1-moving)*(reduced?0:1)*asm;
+
+    /* ---- idle director: play vignettes → bored slump → asleep ---- */
+    const sinceAct=(now-lastAct)/1000;
+    boredW=lerp(boredW,(sinceAct>5&&sinceAct<=13?1:0)*idle,0.04);
+    sleepW=lerp(sleepW,(sinceAct>13?1:0)*idle,0.025);
+    const wakeAmt=Math.max(0,1-(now-wakeT)/900);   // startle right after waking
+    if(!vig&&now>nextVig&&idle>0.7&&sleepW<0.1&&boredW<0.5){
+      if(forcedVig&&VDUR[forcedVig])vig=forcedVig;
+      else do{vig=VIGS[Math.floor(Math.random()*VIGS.length)];}while(vig===lastVig);
+      lastVig=vig;vigStart=now;
+    }
+    let vigU=0,vigEnv=0;
+    if(vig){
+      vigU=(now-vigStart)/VDUR[vig];
+      if(vigU>=1||idle<0.5){vig='';vigU=0;nextVig=now+4000+Math.random()*5000;}
+      else vigEnv=smooth(Math.min(vigU/0.25,1))*smooth(Math.min((1-vigU)/0.25,1))*idle;
+    }
+    const stretchW=vig==='stretch'?vigEnv:0, lookW=vig==='look'?vigEnv:0,
+          hopW=vig==='hop'?vigEnv:0, waveW=vig==='wave'?vigEnv:0,
+          evilW=vig==='evil'?vigEnv:0, eatW=vig==='eat'?vigEnv:0,
+          readW=vig==='read'?vigEnv:0, danceW=vig==='dance'?vigEnv:0;
+    if(vig==='twirl') spin+=smooth(clamp(vigU,0,1))*Math.PI*2;
+    /* eat/read prologue: turn away + reach behind the back (reachW), then
+       pull the prop around to the front (pullT 0→1) before using it */
+    const grabbing=vig==='eat'||vig==='read';
+    const reachW=grabbing?Math.sin(clamp((vigU-0.02)/0.15,0,1)*Math.PI)*idle:0;
+    const pullT=grabbing?smooth(clamp((vigU-0.13)/0.17,0,1)):0;
+    joyHop+=Math.abs(Math.sin(clamp(vigU,0,1)*Math.PI*3))*0.16*hopW;
+    joyHop+=Math.abs(Math.sin(now/230))*0.05*danceW;
+    const lookYaw=Math.sin(vigU*Math.PI*2)*0.5*lookW;   // glance left, then right
+    const sph=(now%8200)/8200;
+    const sighEnv=boredW*(sph<0.22?Math.sin(sph/0.22*Math.PI):0);  // periodic sigh
+
+    /* idle: slow slouchy breathing; deeper and slower once asleep */
+    const bob=Math.sin(now/750)*0.045*idle+Math.sin(now/1600)*0.05*sleepW-0.04*sighEnv;
+    const squishIdle=1+Math.sin(now/750+1)*0.014*idle+Math.sin(now/1600+1)*0.02*sleepW;
+
+    mascot.position.set(px,py+bob+joyHop,pz);
+    mascot.scale.setScalar(scl);
+
+    /* squash & stretch: subtle in flight, fat squish on touchdown */
+    const sy=(1+arc*0.25)*(1-land)*(1+0.06*stretchW-0.035*sleepW);
+    squash.scale.set((1+(1-sy)*0.7)/squishIdle,sy*squishIdle,1+(1-sy)*0.7);
+
+    const targetRy=lerp(a.ry,b.ry,e)+(mouseX-0.5)*0.22;
+    dispRy=lerp(dispRy,targetRy,0.1);
+    spinner.rotation.y=dispRy+spin+0.45*reachW;   // turn as it reaches back
+    spinner.rotation.z=flipZ%(Math.PI*2);
+    spinner.rotation.x=(mouseY-0.5)*0.12;
+
+    /* idle life: soft head tilts and nods; the look-around vignette, the
+       stretch lean-back and the sleep droop layer on top */
+    if(asm>0.99){
+      head.rotation.z=Math.sin(now/2300)*0.05*idle+0.12*sleepW+Math.sin(now/230)*0.08*danceW;
+      head.rotation.x=Math.sin(now/1700+2)*0.045*idle-0.2*stretchW
+        +(0.26+Math.sin(now/1600)*0.05)*sleepW
+        +0.22*readW+0.1*evilW+Math.sin(now/140)*0.03*eatW;   // read down, evil hunch, chew nod
+      head.rotation.y=Math.sin(now/3100)*0.06*idle+lookYaw;
+      faceRig.rotation.copy(head.rotation);
+    }
+
+    /* cartoon-eye rule: eyes + patches counter-rotate to stay camera-facing */
+    const counter=-clamp(dispRy,-0.9,0.9)*0.7;
+    eL.g.rotation.y=counter; eR.g.rotation.y=counter;
+    eL.pg.rotation.y=counter; eR.pg.rotation.y=counter;
+
+    shadow.position.set(px,-1.62,pz*0.6);
+    const h=(py+bob+joyHop)+1.6+arc;
+    shadow.scale.setScalar(scl*(1+arc*0.4));
+    shadow.material.opacity=clamp(0.95-h*0.28,0,1)*asm;
+
+    /* ---- expressions ---- */
+    const ex=mixN(EXPR[i],EXPR[Math.min(i+1,EXPR.length-1)],e);
+    const surprise=Math.max(moving*0.7,wakeAmt*0.9);
+    if(!reduced && forcedP===null){
+      if(now>nextBlink){blinkT=now;nextBlink=now+2000+Math.random()*2600;}
+      const bt=(now-blinkT)/150;
+      blink=bt<1?Math.max(Math.abs(Math.cos(bt*Math.PI)),0.08):1;
+    }
+    const winkL=clamp(ex[3]+ex[4]+waveW*0.85,0,1), closeR=ex[4];
+    const faceIn=phase(asm,0.85,1);
+    /* HALF-LID: eyes rest at ~62% open (the unimpressed stare); surprise pops
+       them wide. Squash is bottom-pinned so the lid comes DOWN from the top. */
+    const lid=lerp(0.8,1,surprise)*(1-0.3*boredW);   // bored = extra droop
+    const squint=(1-0.6*sighEnv)*(1-0.45*evilW);   // evil = narrowed eyes
+    const syL=(blink*lid*(1-winkL)+0.02)*squint,
+          syR=(blink*lid*(1-closeR)+0.02)*squint;
+    const syLs=lerp(syL,0.05,sleepW), syRs=lerp(syR,0.05,sleepW);  // asleep = shut
+    eL.g.scale.y=syLs; eR.g.scale.y=syRs;
+    eL.g.position.y=EYE_Y-EYE_R*(1-syLs);
+    eR.g.position.y=EYE_Y-EYE_R*(1-syRs);
+    patches.forEach(p=>p.material.opacity=faceIn);
+    eL.white.material.opacity=eL.pupil.material.opacity=eL.glint.material.opacity=(1-winkL)*faceIn;
+    eR.white.material.opacity=eR.pupil.material.opacity=eR.glint.material.opacity=(1-closeR)*faceIn;
+    /* gaze: cursor-follow + slow wander; bored adds a long side-to-side sweep,
+       the look-around vignette leads the head turn with the eyes */
+    const gx=clamp(ex[5]*0.5+(mouseX-0.5)*0.10+Math.sin(now/3400)*0.09*idle
+      +Math.sin(now/2400)*0.2*boredW+lookYaw*0.35,-0.4,0.4);
+    const gy=-(mouseY-0.5)*0.06+Math.sin(now/4100+1)*0.02*idle-0.16*readW;  // eyes down at the paper
+    [eL,eR].forEach(E=>{E.pupil.position.x=gx*0.18;E.pupil.position.y=gy*0.5;});
+    closedL.material.opacity=winkL*faceIn;
+    closedR.material.opacity=closeR*faceIn;
+
+    /* hop/twirl/dance grin, evil smirk; stretch yawns, eating chews the O */
+    const grinW=clamp(ex[2]+hopW*0.9+(vig==='twirl'?vigEnv*0.8:0)+evilW*0.95+danceW*0.7,0,1),
+          chew=(0.45+0.4*Math.sin(now/130))*eatW,
+          oW=clamp(Math.max(surprise,stretchW*0.9,chew)*(1-grinW),0,1);
+    gDark.material.opacity=grinW; tongue.material.opacity=grinW;
+    grin.scale.setScalar(0.8+0.4*grinW);
+    mouthO.material.opacity=oW;
+    flat.material.opacity=(1-Math.max(grinW,oW))*faceIn;
+    nose.material.opacity=faceIn;
+    /* brows: heavy, level, LOW at rest — they jump up with surprise/joy */
+    browL.material.opacity=browR.material.opacity=0.95*faceIn;
+    const lift=Math.max(surprise,ex[4])*0.1;
+    const slump=0.04*boredW+0.06*sleepW;   // brows sink as energy drains
+    browL.position.y=0.8+lift-slump; browR.position.y=0.8+lift-slump;
+    /* evil = brows angled hard into a V */
+    browL.rotation.z=-0.05*(1-surprise)-0.5*evilW; browR.rotation.z=0.05*(1-surprise)+0.5*evilW;
+
+    /* ---- arms: heavy dangle; splay wide during the flip; point / wave / cheer ---- */
+    const celeb=ex[4];
+    const raiseR=clamp(ex[5]*2+waveW,0,1);      // wave vignette lifts the right paw
+    const raiseL=clamp(-ex[5]*2,0,1);
+    const wave=Math.sin(now/180)*0.45*(ex[3]+waveW)*(1-celeb);
+    const sway=Math.sin(now/750)*0.05*idle;
+    const splay=moving*1.15;                    // arms out like a lazy skydiver
+    armR.rotation.z= 0.35+raiseR*1.6+celeb*1.9+wave+sway+splay+stretchW*1.5
+      +(0.9+Math.sin(now/160)*0.25)*evilW+(1.35*eatW+0.95*readW)*pullT-0.55*reachW
+      +(0.7+0.5*Math.sin(now/230))*danceW;
+    armL.rotation.z=-0.35-raiseL*1.6-celeb*1.9+sway-splay-stretchW*1.5
+      -(0.9-Math.sin(now/160)*0.25)*evilW-0.95*readW*pullT-(0.7-0.5*Math.sin(now/230))*danceW;
+    /* ears flop back in flight; at rest, one flicks every few seconds */
+    earsGrp.rotation.x=-moving*0.5+Math.sin(now/820)*0.03*idle;
+    if(now>nextFlick){flickT=now;flickSide=-flickSide;nextFlick=now+3200+Math.random()*4800;}
+    const ft=(now-flickT)/240;
+    const flick=ft>0&&ft<1?Math.sin(ft*Math.PI)*0.3*idle:0;
+    earL.rotation.z=flickSide<0?flick:0;
+    earR.rotation.z=flickSide>0?-flick:0;
+
+    /* vignette props: emerge behind the back, swing around the right side
+       (quad bezier), then get used up front; tucked away as the bit ends */
+    bamboo.visible=vig==='eat'&&vigU>0.03;
+    if(bamboo.visible){
+      bamboo.scale.setScalar((0.35+0.65*clamp(vigU*6,0,1))*(0.5+0.5*vigEnv));
+      bamboo.position.set(bez(0.12,0.98,0.34,pullT),
+        bez(-0.55,-0.2,0.16,pullT)+Math.sin(now/140)*0.02*eatW,
+        bez(-0.5,0.25,0.82,pullT));
+      bamboo.rotation.z=lerp(-2.3,-0.65,pullT);
+    }
+    paper.visible=vig==='read'&&vigU>0.03;
+    if(paper.visible){
+      paper.material.opacity=clamp(vigU*6,0,1)*(0.35+0.65*vigEnv);
+      paper.scale.setScalar(0.35+0.65*pullT);
+      paper.position.set(bez(0.1,1.05,0,pullT),
+        bez(-0.6,-0.25,0.02,pullT),
+        bez(-0.45,0.3,0.95,pullT));
+      paper.rotation.y=lerp(1.6,0,pullT)+Math.sin(now/900)*0.06*readW;
+    }
+
+    /* sleep Zzz — drift up-right from the head while asleep */
+    for(let k=0;k<3;k++){
+      const zph=((now/1500)+k*0.34)%1;
+      zzz[k].position.set(px+(0.5+zph*0.3+k*0.12)*scl, py+bob+(0.9+zph*0.85)*scl, pz+0.25);
+      zzz[k].material.opacity=sleepW*Math.sin(zph*Math.PI)*0.9;
+    }
+
+    /* confetti */
+    const cf=i===8?phase(sp,0.25,1):0;
+    for(const c of confetti){
+      const t=(cf*c.speed*1.4)%1;
+      c.m.position.set(c.x+Math.sin(t*5+c.ph)*c.sway, 2.8-t*6, c.z);
+      c.m.rotation.set(t*c.spin,c.ph+t*c.spin*0.6,t*3);
+      c.m.material.opacity=cf>0.01?(1-t)*0.95:0;
+    }
+
+    bgRenderer.render(bgScene,bgCam);
+    renderer.render(scene,camera);
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+
+  /* "say hello": dot burst + the riso print-job overlay runs its passes.
+     mailto is no longer the click action — it lives inside the ticket instead */
+  const printWrap=document.getElementById('printWrap');
+  const tMail=document.getElementById('tMail');
+  const INKS=['#FF6EC0','#FFE800','#4FA8E8','#35C88A','#FF8A55','#A98FE0'];
+  document.querySelectorAll('.cta').forEach(cta=>{
+    cta.addEventListener('click',e=>{
+      e.preventDefault();
+      document.getElementById('jobNo').textContent=String(Math.floor(1000+Math.random()*9000));
+      tMail.classList.remove('copied'); tMail.querySelector('span').textContent='CLICK TO COPY';
+      /* display:none → flex restarts the feed + stamp animations from zero */
+      printWrap.classList.remove('on'); void printWrap.offsetWidth; printWrap.classList.add('on');
+      const r=cta.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      for(let i=0;i<28;i++){
+        const d=document.createElement('i');
+        const a=Math.random()*Math.PI*2, v=70+Math.random()*150, s=6+Math.random()*9;
+        d.style.cssText=`position:fixed;left:${cx-s/2}px;top:${cy-s/2}px;width:${s}px;height:${s}px;border-radius:50%;background:${INKS[i%INKS.length]};z-index:40;pointer-events:none`;
+        document.body.appendChild(d);
+        d.animate(
+          [{transform:'translate(0,0) scale(1)',opacity:1},
+           {transform:`translate(${Math.cos(a)*v}px,${Math.sin(a)*v-40}px) scale(.15)`,opacity:0}],
+          {duration:800+Math.random()*400,easing:'cubic-bezier(.15,.75,.4,1)'}
+        ).onfinish=()=>d.remove();
+      }
+    });
+  });
+
+  /* ticket interactions: close (button / scrim / Esc) + copy email */
+  const printOff=()=>printWrap.classList.remove('on');
+  document.getElementById('printClose').addEventListener('click',printOff);
+  printWrap.addEventListener('click',e=>{if(e.target===printWrap)printOff();});
+  addEventListener('keydown',e=>{if(e.key==='Escape')printOff();});
+  tMail.addEventListener('click',()=>{
+    const em='f20240548@pilani.bits-pilani.ac.in';
+    const done=()=>{tMail.classList.add('copied');tMail.querySelector('span').textContent='COPIED ✓ — TALK SOON';};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(em).then(done,done);}
+    else{const t=document.createElement('textarea');t.value=em;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();}
+  });
+})();
+</script>
+</body>
+</html>
